@@ -1,0 +1,3 @@
+NSCameraUsageDescription = "LernLotse nutzt die Kamera, um Skripte und Prüfungspläne lokal per OCR in Lernkarten umzuwandeln.";
+NSPhotoLibraryUsageDescription = "LernLotse importiert ausgewählte Fotos lokal.";
+NSFaceIDUsageDescription = "Mit Face ID entsperrst du deinen LernLotse.";

@@ -1,0 +1,21 @@
+{
+  "appId": "de.lernlotse.ios",
+  "appName": "LernLotse",
+  "webDir": "www",
+  "backgroundColor": "#1E1B4B",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#1E1B4B",
+    "scrollEnabled": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "launchShowDuration": 400,
+      "launchFadeOutDuration": 250,
+      "backgroundColor": "#1E1B4B",
+      "showSpinner": false
+    }
+  }
+}
