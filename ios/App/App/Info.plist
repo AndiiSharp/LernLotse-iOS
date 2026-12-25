@@ -7,15 +7,15 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>de</string>
 	<key>CFBundleLocalizations</key>
-	<array><string>de</string><string>en</string></array>
+	<array><string>de</string></array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>LernLotse nutzt die Kamera, um Skripte, Mitschriften und Prüfungspläne zu scannen. Die Bilder bleiben auf deinem Gerät.</string>
+	<string>LernLotse nutzt die Kamera, um Skripte und Lernzettel zu scannen. Die Bilder bleiben auf deinem Gerät.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>LernLotse liest von dir ausgewählte Fotos von Skripte, Mitschriften und Prüfungsplänen ein. Die Bilder bleiben auf deinem Gerät.</string>
+	<string>LernLotse liest von dir ausgewählte Fotos von Lernzetteln ein. Die Bilder bleiben auf deinem Gerät.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Mit Face ID entsperrst du deine Verträge.</string>
+	<string>Mit Face ID entsperrst du LernLotse.</string>
 	<key>CFBundleDisplayName</key>
         <string>LernLotse</string>
 	<key>CFBundleExecutable</key>

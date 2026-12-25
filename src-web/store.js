@@ -1,39 +1,38 @@
+import { LISTS, make } from "./study.js";
+import { starterDecks } from "./data.js";
 import { todayEpochDay } from "./domain.js";
-const KEY = "lernlotse.state.v1";
-export function defaultSettings() { return { onboardingDone: false, accentTheme: "indigo", pinHash: null, biometricsEnabled: false, privacyScreen: false }; }
-export function createDemoData() {
-  const t = todayEpochDay();
-  return {
-    subjects: [{ id: "s1", name: "Mathematik / Analysis" }, { id: "s2", name: "Informatik" }, { id: "s3", name: "BWL & Recht" }],
-    cards: [
-      { id: "c1", subjectId: "s1", front: "Was besagt der Hauptsatz der Differential- und Integralrechnung?", back: "Ableitung und Integration sind Umkehroperationen: ∫[a,b] f(x)dx = F(b) − F(a).", repetitions: 2, intervalDays: 6, easeFactor: 2.5, lapses: 0, box: 3, lastReviewedEpochDay: t - 1, nextDueEpochDay: t },
-      { id: "c2", subjectId: "s2", front: "Komplexität von Binärer Suche ist {{c1::O(log n)}}.", back: "O(log n) auf einem sortierten Array.", repetitions: 1, intervalDays: 1, easeFactor: 2.5, lapses: 0, box: 2, lastReviewedEpochDay: t - 1, nextDueEpochDay: t },
-      { id: "c3", subjectId: "s3", front: "Wie lautet der gesetzliche Zinssatz bei Verzug gegenüber Verbrauchern (§ 288 BGB)?", back: "5 Prozentpunkte über dem Basiszinssatz.", repetitions: 0, intervalDays: 0, easeFactor: 2.5, lapses: 0, box: 1, lastReviewedEpochDay: null, nextDueEpochDay: t },
-    ],
-    exams: [
-      { id: "ex1", title: "Klausur Analysis I", examEpochDay: t + 18, progressPercent: 45, totalUnits: 12, completedUnits: 5, isCompleted: false },
-      { id: "ex2", title: "Algorithmen & Datenstrukturen", examEpochDay: t + 32, progressPercent: 60, totalUnits: 10, completedUnits: 6, isCompleted: false },
-    ],
-    sessions: [
-      { id: "fs1", subjectId: "s1", epochDay: t, minutes: 50 },
-      { id: "fs2", subjectId: "s2", epochDay: t - 1, minutes: 45 },
-      { id: "fs3", subjectId: "s1", epochDay: t - 2, minutes: 60 },
-    ],
-    grades: [
-      { id: "g1", title: "Lineare Algebra", grade: 1.7, ects: 6 },
-      { id: "g2", title: "Programmieren I", grade: 1.3, ects: 5 },
-      { id: "g3", title: "Grundlagen BWL", grade: 2.3, ects: 5 },
-    ],
-    settings: { ...defaultSettings(), onboardingDone: true },
-  };
-}
+
+const KEY = "lernlotse.state.v2";
+export const defaultSettings = () => ({ onboardingDone: false, theme: "indigo", darkMode: false, highContrast: false, reducedMotion: false, pinHash: null, biometricsEnabled: false, remindersEnabled: false, reminderHour: 17, profileId: 1 });
+export function emptyState() { const s = { reviewDays: {}, timer: null, settings: defaultSettings() }; for (const k of LISTS) s[k] = []; return s; }
 export function loadState() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return { subjects: [], cards: [], exams: [], sessions: [], grades: [], settings: defaultSettings() };
-    const p = JSON.parse(raw);
-    return { subjects: p.subjects || [], cards: p.cards || [], exams: p.exams || [], sessions: p.sessions || [], grades: p.grades || [], settings: { ...defaultSettings(), ...(p.settings || {}) } };
-  } catch { return { subjects: [], cards: [], exams: [], sessions: [], grades: [], settings: defaultSettings() }; }
+  try { const p = JSON.parse(localStorage.getItem(KEY)); if (p) return { ...emptyState(), ...p, settings: { ...defaultSettings(), ...p.settings } }; } catch {}
+  return emptyState();
 }
-export function saveState(st) { localStorage.setItem(KEY, JSON.stringify(st)); }
-export function resetState() { localStorage.removeItem(KEY); }
+export const saveState = (s) => localStorage.setItem(KEY, JSON.stringify(s));
+export const savedRaw = () => localStorage.getItem(KEY);
+export const clearState = () => localStorage.removeItem(KEY);
+
+/** Fügt einen mitgelieferten Kartensatz hinzu; das Fach entsteht, falls es noch fehlt. */
+export function addDeck(s, deck, profileId) {
+  const sub = s.subjects.find((x) => x.profileId === profileId && !x.isDeleted && x.name === deck.subjectName) || make(s, "subjects", { profileId, name: deck.subjectName, shortCode: deck.shortCode, colorHex: deck.colorHex });
+  const have = new Set(s.flashcards.filter((c) => c.profileId === profileId && !c.isDeleted).map((c) => c.front)), fresh = deck.cards.filter((c) => !have.has(c.front));
+  for (const c of fresh) make(s, "flashcards", { ...c, profileId, subjectId: sub.id, nextReviewEpochDay: todayEpochDay() });
+  return fresh.length;
+}
+export function exampleState(settings) {
+  const s = emptyState(), T = todayEpochDay(); s.settings = { ...settings, onboardingDone: true, profileId: 1 };
+  make(s, "profiles", { name: "Mein Studium", profileType: "STUDIUM", periodLabel: "Drittes Semester" });
+  for (const id of ["mathe_analysis", "inf_algos", "bwl_basics"]) addDeck(s, starterDecks.find((d) => d.id === id), 1);
+  s.flashcards.forEach((c, i) => { if (i % 3 === 0) return; const d = [1, 2, 4, 6][i % 4]; Object.assign(c, { totalReviews: 1 + (i % 4), repetitions: 1 + (i % 3), boxLevel: 1 + (i % 5), intervalDays: d + (i % 3), lastReviewEpochDay: T - d, nextReviewEpochDay: T + (i % 3) }); });
+  const [m, i, b] = s.subjects;
+  make(s, "exams", { subjectId: m.id, title: "Klausur Analysis", examEpochDay: T + 16, examTime: "09:00", location: "Hörsaal 3", totalUnits: 12, completedUnits: 7, weightEcts: 6 });
+  make(s, "exams", { subjectId: i.id, title: "Algorithmen und Datenstrukturen", examEpochDay: T + 31, examTime: "14:00", totalUnits: 10, completedUnits: 3, weightEcts: 6 });
+  make(s, "tasks", { subjectId: m.id, title: "Übungsblatt 8 rechnen", dueEpochDay: T, priority: "HOCH", estimatedMinutes: 60 }); make(s, "tasks", { subjectId: b.id, title: "Kapitel Kostenrechnung lesen", dueEpochDay: T + 2 });
+  [35, 50, 25, 0, 60, 45, 25, 50, 0, 25, 75].forEach((n, d) => { if (n) make(s, "focusSessions", { subjectId: [m.id, i.id, b.id][d % 3], durationMinutes: n, sessionEpochDay: T - d - 1, presetName: "Klassik 25/5" }); });
+  [12, 9, 14, 0, 18, 7].forEach((n, d) => { if (n) s.reviewDays[T - d - 1] = n; });
+  make(s, "grades", { subjectId: i.id, title: "Programmieren 1", gradeValue: 1.7, weightEcts: 6, gradeEpochDay: T - 120 }); make(s, "grades", { subjectId: m.id, title: "Lineare Algebra", gradeValue: 2.3, weightEcts: 9, gradeEpochDay: T - 118 });
+  make(s, "weeklyBlocks", { subjectId: m.id, dayOfWeek: 1, startTime: "16:00", durationMinutes: 60, title: "Übungsaufgaben" }); make(s, "weeklyBlocks", { subjectId: i.id, dayOfWeek: 3, startTime: "17:30", durationMinutes: 45, title: "Sortierverfahren" });
+  make(s, "notes", { subjectId: m.id, title: "Ableitungsregeln", content: "Produktregel: u'v + uv'\nKettenregel: äußere mal innere Ableitung", category: "LERNZETTEL" });
+  return s;
+}
