@@ -2,6 +2,7 @@
 # Baut die App fuer den Simulator, startet sie auf iPhone und iPad, fuehrt den Selbsttest aus
 # und nimmt auf Wunsch (VIDEO=1) die Vorschauvideos auf. Der Store-Build bleibt davon unberuehrt.
 set -eo pipefail
+VIDEO="${VIDEO:-0}"; REVIEW="${REVIEW:-0}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT/ios/App"
 OUT="$ROOT/out"; rm -rf "$OUT"; mkdir -p "$OUT"
 pick() { xcrun simctl list devices available -j | KIND="$1" python3 -c "
@@ -36,12 +37,13 @@ done
 [ $FAIL = 0 ] || exit 1
 # KALT=iPad misst nur Kaltstarts auf dem iPad (ohne Selbsttest), sonst iPhone
 COLD="$PHONE"; IDLE="$PAD"; if [ "$KALT" = iPad ]; then COLD="$PAD"; IDLE="$PHONE"; fi
-if [ "$VIDEO" != 1 ]; then xcrun simctl shutdown "$IDLE" || true; fi
+if [ "$REVIEW" = 1 ]; then xcrun simctl shutdown "$IDLE" || true; fi
+if [ "$VIDEO$REVIEW" = 00 ]; then xcrun simctl shutdown "$IDLE" || true; fi
 # Unveraenderte App ein zweites Mal starten und nach Neuinstallation (wie bei einem Update) erneut
 shot() { xcrun simctl io "$COLD" screenshot "$OUT/$1.png" > /dev/null 2>&1 || true; }
 LOGS="$OUT/logs"; mkdir -p "$LOGS"
 run() { SIMCTL_CHILD_OS_ACTIVITY_DT_MODE=1 xcrun simctl launch --terminate-running-process --stdout="$LOGS/$1.out" --stderr="$LOGS/$1.err" "$PHONE" "$BID" > /dev/null; }
-if [ "$VIDEO" != 1 ]; then
+if [ "$VIDEO$REVIEW" = 00 ]; then
   # Kaltstarts messen: Bridge-Protokoll mit Zeitstempeln, Bilder nach 8, 25 und 60 Sekunden; ab Lauf 4 nach Neuinstallation
   for N in 1 2 3 4 5; do
     if [ $N -ge 4 ]; then xcrun simctl uninstall "$COLD" "$BID" || true; xcrun simctl install "$COLD" "$APP"; fi
@@ -73,5 +75,12 @@ if [ "$VIDEO" = 1 ]; then
     sleep 3; xcrun simctl launch "$U" "$BID" -AppleLanguages "($L)" > /dev/null; sleep "${SECS:-45}"
     kill -INT $REC; wait $REC || true; xcrun simctl terminate "$U" "$BID" || true
   done; done
+fi
+# REVIEW=1: durchgehende Aufnahme fuer die App-Pruefung, beginnt auf dem Startbildschirm vor dem Oeffnen der App
+if [ "$REVIEW" = 1 ]; then
+  inject review de "$PHONE"; xcrun simctl launch "$PHONE" "$BID" > /dev/null; sleep 6; xcrun simctl terminate "$PHONE" "$BID" || true; sleep 2
+  xcrun simctl io "$PHONE" recordVideo --codec=h264 --force "$OUT/review.mp4" & REC=$!
+  sleep 5; xcrun simctl launch "$PHONE" "$BID" > /dev/null; sleep "${REVIEW_SECS:-95}"
+  kill -INT $REC; wait $REC || true; xcrun simctl terminate "$PHONE" "$BID" || true
 fi
 rm -f "$OUT/index.orig"; ls -la "$OUT"

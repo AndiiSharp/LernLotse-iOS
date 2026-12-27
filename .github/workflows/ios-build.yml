@@ -8,6 +8,7 @@ on:
     inputs:
       upload: { description: 'Signieren und zu App Store Connect hochladen', type: boolean, default: false }
       video: { description: 'Vorschauvideos im Simulator aufnehmen', type: boolean, default: false }
+      review: { description: 'Aufnahme fuer die App-Pruefung im Simulator', type: boolean, default: false }
       only_upload: { description: 'Nur hochladen (Code bereits geprueft)', type: boolean, default: false }
       upload_runner: { description: 'Mac-Typ fuer den Store-Upload (iOS-27-SDK)', type: choice, default: xcode-27, options: [xcode-27, macos-26, macos-26-intel] }
       runner: { description: 'Mac-Typ', type: choice, default: macos-26, options: [macos-26, xcode-27, macos-26-intel, macos-15, macos-15-intel] }
@@ -39,6 +40,7 @@ jobs:
         run: bash ci/sim.sh
         env:
           VIDEO: ${{ inputs.video && '1' || '0' }}
+          REVIEW: ${{ inputs.review && '1' || '0' }}
           KALT: ${{ inputs.kalt || 'iPhone' }}
       - uses: actions/upload-artifact@v4
         if: always()
