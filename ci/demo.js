@@ -68,6 +68,6 @@
     await D.tap('[data-act=learn]', 900); await D.tap('.flash', 1100); await D.tap('.rate.gut', 700); await D.tap('.flash', 900); await D.tap('.rate.leicht', 700); await D.tap('.flash', 800); await D.tap('.rate.gut', 600);
     await D.tap('[data-act=endRun]', 900); await D.tap('[data-act=endRun]', 600);
     await D.tap(tab(1), 900); D.park(); await D.scroll(260, 700); await D.tap(tab(2), 1200); await D.tap('[data-act^="unit:"][data-act$=":1"]', 1000); await D.tap(sub('exams', 2), 1200);
-    await D.tap(tab(3), 900); await D.tap('[data-act=startTimer]', 1700); await D.tap('[data-act=stopTimer]', 400); await D.tap(tab(4), 1000); D.park(); await D.scroll(330, 1200); await D.tap(tab(0), 1100);
+    await D.tap(tab(3), 900); if (D.mode !== 'review') { await D.tap('[data-act=startTimer]', 1700); await D.tap('[data-act=stopTimer]', 400); } await D.tap(tab(4), 1000); D.park(); await D.scroll(330, 1200); await D.tap(tab(0), 1100);
   }, async () => { if (D.mode !== 'selftest') D.seed(); });
 })();
