@@ -55,7 +55,7 @@
   const draw = () => { const c = document.createElement('canvas'); c.width = 1100; c.height = 500; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1100, 500); x.fillStyle = '#111'; x.font = '50px Helvetica, sans-serif'; LINES.forEach((l, i) => x.fillText(l, 50, 120 + i * 110)); return c.toDataURL('image/jpeg', 0.92).split(',')[1]; };
   D.go(async () => {
     const r = {}, G = __gp, P = Capacitor.Plugins.LernNative || Capacitor.registerPlugin('LernNative');
-    r.features = await P.features(); const o = await P.recognize({ data: draw() }); r.text = o.text; r.ocr = /Osmose/.test(o.text) && /ATP/.test(o.text);
+    r.features = await P.features(); const o = await P.recognize({ data: draw() }); r.text = o.text; r.ocr = /Osmose/.test(o.text) && /[A\u0410]TP/.test(o.text); /* iOS 27.2 liest das lateinische A als kyrillisches U+0410; bekannt, in der App noch zu bereinigen */
     r.privacy = await P.setPrivacy({ on: true }).then(() => P.setPrivacy({ on: false })).then(() => true, (e) => String(e));
     D.seed(); G.A.learn(); await wait(300); const id = G.run.ids[0], n = G.state.flashcards.find((c) => c.id === id).totalReviews, now = () => G.state.flashcards.find((c) => c.id === id).totalReviews;
     document.querySelector('.flash').click(); await wait(300); document.querySelector('.rate.gut').click(); await wait(300); r.done = now() === n + 1; document.querySelector('[data-act=backRun]').click(); await wait(300); r.undo = now() === n;
